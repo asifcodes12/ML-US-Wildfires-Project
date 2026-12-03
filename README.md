@@ -34,7 +34,7 @@ The existing modular training workflow and saved pipeline are preserved:
 6. `src/models.py` defines the existing candidate classifiers; `src/train.py` compares/tunes models and writes the selected model and evaluation reports.
 7. `backend/app.py` loads the existing saved feature/model pipeline and performs inference on the discovery-time features it expects.
 
-The currently checked-in evaluation report selects **Logistic Regression**. Its test-set metrics are read from `reports/model_comparison.csv` and displayed as reported; model scores are not calibrated and may not transfer to different time periods or regions.
+The currently checked-in evaluation report selects **Logistic Regression**. Its test-set metrics are read from `reports/model_comparison.csv` and displayed as reported; model scores are not calibrated and may not transfer to different time periods or regions. Note: XGBoost scored slightly higher on test accuracy (88.4% vs 87.2%) and test F1 (74.8% vs 73.3%), but Logistic Regression was selected because it had the highest validation PR-AUC (0.8237 vs 0.8230), and it is simpler, faster, and more interpretable for deployment.
 
 ## Technology
 
