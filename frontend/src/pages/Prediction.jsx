@@ -2,72 +2,27 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Check, Flame, LoaderCircle, MapPin, Sparkles, Zap } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import PageHeader from "../components/PageHeader.jsx";
+import WildfireMap from "../components/WildfireMap.jsx";
 import { predictFire } from "../services/api.js";
-
 const owners = ["MISSING/NOT SPECIFIED", "PRIVATE", "USFS", "BLM", "STATE", "STATE OR PRIVATE", "COUNTY", "MUNICIPAL/LOCAL", "BIA", "NPS", "FWS", "DOD", "OTHER FEDERAL", "BOR"];
-
-function savedLocation() {
-  try {
-    return JSON.parse(localStorage.getItem("wildfire-selected-location") || "null");
-  } catch {
-    return null;
-  }
-}
-
+const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC"];
+function savedLocation() { try { return JSON.parse(localStorage.getItem("wildfire-selected-location") || "null"); } catch { return null; } }
 export default function Prediction() {
   const location = useLocation();
-  const [form, setForm] = useState(() => {
-    const saved = savedLocation();
-    return {
-      latitude: location.state?.latitude ?? saved?.latitude ?? "",
-      longitude: location.state?.longitude ?? saved?.longitude ?? "",
-      discovery_date: "",
-      discovery_time: "",
-      state: "",
-      owner: "",
-    };
-  });
+  const [form, setForm] = useState(() => { const saved = savedLocation(); return { latitude: location.state?.latitude ?? saved?.latitude ?? "", longitude: location.state?.longitude ?? saved?.longitude ?? "", discovery_date: "", discovery_time: "", state: "", owner: "", }; });
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (location.state?.latitude != null && location.state?.longitude != null) {
-      setForm((current) => ({ ...current, latitude: location.state.latitude, longitude: location.state.longitude }));
-    }
-  }, [location.state]);
-
-  function update(event) {
-    const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
-    setError("");
-    setResult(null);
-  }
-
-  async function submit(event) {
-    event.preventDefault();
-    setError("");
-    setResult(null);
-    setLoading(true);
-    try {
-      const response = await predictFire({
-        discovery_date: form.discovery_date,
-        hour: Number(form.discovery_time.split(":")[0]),
-        latitude: Number(form.latitude),
-        longitude: Number(form.longitude),
-        state: form.state.trim().toUpperCase(),
-        owner: form.owner,
-      });
-      setResult(response);
-    } catch (requestError) {
-      setError(requestError.response?.data?.detail || requestError.message || "Prediction could not be completed.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
+  const [search, setSearch] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [searchMsg, setSearchMsg] = useState("");
+  useEffect(() => { if (location.state?.latitude != null && location.state?.longitude != null) { setForm((current) => ({ ...current, latitude: location.state.latitude, longitude: location.state.longitude })); } }, [location.state]);
+  function update(event) { const { name, value } = event.target; setForm((current) => ({ ...current, [name]: value })); setError(""); setResult(null); }
+  function selectFromMap(point) { setForm((current) => ({ ...current, latitude: Number(point.latitude).toFixed(4), longitude: Number(point.longitude).toFixed(4) })); setError(""); setResult(null); }
+  async function searchCity(event) { event.preventDefault(); if (!search.trim()) return; setSearching(true); setSearchMsg(""); try { const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(search.trim())}&countrycodes=us&limit=1`, { headers: { Accept: "application/json" } }); const data = await res.json(); if (!data || !data.length) { setSearchMsg("Jagah nahi mili, dobara likho."); return; } setForm((current) => ({ ...current, latitude: Number(data[0].lat).toFixed(4), longitude: Number(data[0].lon).toFixed(4) })); setSearchMsg("Mil gayi: " + data[0].display_name); } catch { setSearchMsg("Search nahi ho saki, map par click karo."); } finally { setSearching(false); } }
+  async function submit(event) { event.preventDefault(); setError(""); setResult(null); setLoading(true); try { const response = await predictFire({ discovery_date: form.discovery_date, hour: Number(form.discovery_time.split(":")[0]), latitude: Number(form.latitude), longitude: Number(form.longitude), state: form.state.trim().toUpperCase(), owner: form.owner, }); setResult(response); } catch (requestError) { setError(requestError.response?.data?.detail || requestError.message || "Prediction could not be completed."); } finally { setLoading(false); } }
   const natural = result?.likely_cause === "Natural (lightning)";
-
+  const selectedRecords = form.latitude && form.longitude ? [{ id: "selected", latitude: Number(form.latitude), longitude: Number(form.longitude), cause_group: "natural", name: "Selected location", actual_cause: "Selected", year: "", state: form.state }] : [];
   return (
     <div className="page-enter">
       <PageHeader eyebrow="SAVED MODEL / INFERENCE" title="Cause prediction" description="Estimate likely cause from details available when a fire is discovered." />
@@ -76,28 +31,31 @@ export default function Prediction() {
           <div className="panel-heading"><div><h2>Incident details</h2><p>Enter discovery-time facts for the existing model pipeline.</p></div><div className="step-count">01 <span>/ 01</span></div></div>
           <form onSubmit={submit} className="prediction-form">
             <div className="form-section-label"><MapPin size={15} /> LOCATION</div>
+            <div className="form-row"><label className="field"><span>Search city or place</span><input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="e.g. Yosemite, California" /><small>Naam likho, map khud wahan chala jayega</small></label><label className="field"><span>&nbsp;</span><button type="button" className="button button-primary" onClick={searchCity} disabled={searching}>{searching ? "Searching..." : "Search"}</button></label></div>
+            {searchMsg && <p className="form-disclaimer">{searchMsg}</p>}
+            <WildfireMap records={selectedRecords} onSelect={selectFromMap} height="320px" />
+            <p className="form-disclaimer">Map par click karo, latitude aur longitude khud bhar jayenge. Country hamesha United States hai.</p>
             <div className="form-row">
-              <label className="field"><span>Latitude</span><input name="latitude" type="number" step="any" min="15" max="72" value={form.latitude} onChange={update} placeholder="37.7749" required /><small>US bounds: 15° to 72°</small></label>
-              <label className="field"><span>Longitude</span><input name="longitude" type="number" step="any" min="-180" max="-60" value={form.longitude} onChange={update} placeholder="-122.4194" required /><small>US bounds: −180° to −60°</small></label>
+              <label className="field"><span>Latitude</span><input name="latitude" type="number" step="any" min="15" max="72" value={form.latitude} onChange={update} placeholder="37.7749" required /><small>US bounds: 15 to 72</small></label>
+              <label className="field"><span>Longitude</span><input name="longitude" type="number" step="any" min="-180" max="-60" value={form.longitude} onChange={update} placeholder="-122.4194" required /><small>US bounds: -180 to -60</small></label>
             </div>
             <div className="form-row">
-              <label className="field"><span>State code</span><input name="state" type="text" minLength="2" maxLength="2" pattern="[A-Za-z]{2}" value={form.state} onChange={update} placeholder="CA" required /><small>Two-letter state or territory code</small></label>
+              <label className="field"><span>Country</span><input type="text" value="United States" readOnly /><small>Project sirf USA ka hai</small></label>
+              <label className="field"><span>State</span><select name="state" value={form.state} onChange={update} required><option value="">Select state</option>{US_STATES.map((s) => <option key={s} value={s}>{s}</option>)}</select><small>State select karo</small></label>
+            </div>
+            <div className="form-row">
               <label className="field"><span>Land ownership</span><input name="owner" list="owner-options" value={form.owner} onChange={update} placeholder="e.g. PRIVATE" required /><datalist id="owner-options">{owners.map((owner) => <option key={owner} value={owner} />)}</datalist><small>Use a dataset ownership label where possible</small></label>
             </div>
-
             <div className="form-section-label form-section-spaced"><Sparkles size={15} /> DISCOVERY TIME</div>
             <div className="form-row">
               <label className="field"><span>Discovery date</span><input name="discovery_date" type="date" value={form.discovery_date} onChange={update} required /><small>Use the incident discovery date</small></label>
               <label className="field"><span>Discovery time</span><input name="discovery_time" type="time" value={form.discovery_time} onChange={update} required /><small>Model uses hour-level time features</small></label>
             </div>
             {error && <div className="form-error" role="alert"><span>!</span>{error}</div>}
-            <button type="submit" className="button button-primary predict-button" disabled={loading}>
-              {loading ? <><LoaderCircle className="spin" size={17} /> Running saved pipeline…</> : <>Generate estimate <ArrowRight size={16} /></>}
-            </button>
+            <button type="submit" className="button button-primary predict-button" disabled={loading}>{loading ? <><LoaderCircle className="spin" size={17} /> Running saved pipeline...</> : <>Generate estimate <ArrowRight size={16} /></>}</button>
             <p className="form-disclaimer">This estimate supports exploration only. It is not a substitute for an investigation or an official cause determination.</p>
           </form>
         </section>
-
         <aside className="prediction-aside">
           {result ? (
             <section className={`result-card ${natural ? "result-natural" : "result-human"}`}>
