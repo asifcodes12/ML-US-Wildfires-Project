@@ -1,7 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index.py" }],
   "functions": {
-    "backend/app.py": {
+    "api/index.py": {
       "includeFiles": "{models/*.joblib,reports/**}",
       "maxDuration": 60
     }
