@@ -1,0 +1,16 @@
+{
+  "sample": true,
+  "note": "Sample from the held-out test set (33,204 rows). Full 796 MB FPA-FOD dataset is not bundled on Vercel, so full monthly/yearly/state counts are unavailable live.",
+  "total_records": 1880465,
+  "labeled_records": 33204,
+  "natural_fires": 6674,
+  "human_fires": 26530,
+  "cause_distribution": [
+    {"cause": "Natural (lightning)", "count": 6674},
+    {"cause": "Human-caused", "count": 26530}
+  ],
+  "monthly": [],
+  "yearly": [],
+  "states": [],
+  "ownership": []
+}
