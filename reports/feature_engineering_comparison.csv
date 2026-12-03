@@ -1,0 +1,3 @@
+setting,val_roc_auc
+without_engineering,0.9375818562203782
+with_engineering,0.9291687381048482
