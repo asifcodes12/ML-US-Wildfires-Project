@@ -27,14 +27,14 @@ export default function Analytics() {
     setError("");
     try {
       setData(await getAnalytics());
-    } catch (reqror) {
+    } catch (requestError) {
       setError(requestError.response?.data?.detail || requestError.message);
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => { loa, []);
+  useEffect(() => { load(); }, []);
   if (loading) return <Loading label="Loading source data and evaluation reports…" />;
   if (error) return <ErrorState message={error} onRetry={load} />;
 
@@ -47,8 +47,8 @@ export default function Analytics() {
   return (
     <div className="page-enter">
       <PageHeader eyebrow="SOURCE DATA / MODEL EVALUATION" title="Analytics" description="Historical cause patterns and the saved model's available test-set evaluation." />
-      {data.sample ? <div className="data-notice"><Info size={15} /><span>Sample data: this is the held-out test set (33,204) rows. The full 796 MB FPA-FOD dataset is not bundled on Vercel, so monthly/yearly/state counts are unavailable live.</span</div>
-       : <div className="data-notice"><Info size={15} /><span>Counts use known-cause source records. "Human-caused" groups every known non-lightning cause; unknown and miscellaneous labels are excluded.</span>span></div>}<section className="analytics-overview">
+      {data.sample ? <div className="data-notice"><Info size={15} /><span>Sample data: this is the held-out test set (33,204) rows. The full 796 MB FPA-FOD dataset is not bundled on Vercel, so monthly/yearly/state counts are unavailable live.</span></div>
+       : <div className="data-notice"><Info size={15} /><span>Counts use known-cause source records. "Human-caused" groups every known non-lightning cause; unknown and miscellaneous labels are excluded.</span></div>}<section className="analytics-overview">
         <div className="analytics-overview-copy"><div className="eyebrow">DATASET SNAPSHOT</div><h2>{data.labeled_records.toLocaleString()} <span>classifiable records</span></h2><p>of {data.total_records.toLocaleString()} total records · FPA-FOD 1992–2015</p></div>
         <div className="analytics-overview-stat"><span>Natural · Lightning</span><strong>{data.natural_fires.toLocaleString()}</strong></div>
         <div className="analytics-overview-stat"><span>Human-caused</span><strong>{data.human_fires.toLocaleString()}</strong></div>
