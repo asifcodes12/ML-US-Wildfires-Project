@@ -106,6 +106,14 @@ VITE_API_URL=http://localhost:8000
 
 Do not put secrets in frontend environment variables; Vite variables are public in the built client.
 
+### Vercel deployment
+
+The repository root is configured to expose the FastAPI instance at `backend.app:app` using Vercel's supported custom-entrypoint setting. Deploy the API as a Vercel project with the **repository root** as its Root Directory. The Vercel function configuration includes the saved model and report files; the SQLite source dataset is intentionally not bundled.
+
+For the React UI, create a second Vercel project from the same repository and set its Root Directory to `frontend`. Set `VITE_API_URL` in the frontend project's environment variables to the backend deployment URL. Set `CORS_ORIGINS` in the backend project to the deployed frontend origin, for example `https://your-frontend.vercel.app`.
+
+Vercel Functions have an ephemeral filesystem: prediction history uses `/tmp` there and is **not durable across instances or cold starts**. Use a hosted persistent database before relying on history in production. The 796 MB local wildfire SQLite database is not uploaded; dataset-backed analytics and map routes will report that the data is unavailable until an external data source is configured. See [Vercel's FastAPI deployment guide](https://vercel.com/docs/frameworks/backend/fastapi) and [function limits](https://vercel.com/docs/functions/limitations).
+
 ### Train the existing workflow
 
 Training is not required when the saved pipeline is present. If you need to retrain, install the root Python requirements, put the dataset at the configured path, then run:
@@ -115,6 +123,14 @@ python -m src.train
 ```
 
 This runs the existing model comparison/tuning workflow and writes reports under `reports/` and the final pipeline under `models/`. It may take considerable time and memory. Do not run it as part of normal app startup.
+
+### Environment variables
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `CORS_ORIGINS` | FastAPI | Comma-separated allowed browser origins |
+| `PREDICTION_HISTORY_PATH` | FastAPI | Optional SQLite history-file path; defaults to `data/prediction_history.sqlite` locally and `/tmp/prediction_history.sqlite` on Vercel |
+| `VITE_API_URL` | Vite | Backend origin; development defaults to `http://localhost:8000`, production defaults to same-origin |
 
 ## Application features
 

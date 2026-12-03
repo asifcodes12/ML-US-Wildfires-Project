@@ -11,6 +11,7 @@ import pickle
 import sqlite3
 from datetime import date, datetime, timezone
 from functools import lru_cache
+from pathlib import Path
 from threading import Lock
 from typing import Any
 
@@ -23,7 +24,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from src.config import DATA_PATH, MODEL_PATH, REPORT_DIR
 
 logger = logging.getLogger(__name__)
-HISTORY_PATH = REPORT_DIR.parent / "data" / "prediction_history.sqlite"
+IS_VERCEL = os.environ.get("VERCEL") == "1"
+DEFAULT_HISTORY_PATH = (
+    Path("/tmp/prediction_history.sqlite")
+    if IS_VERCEL
+    else REPORT_DIR.parent / "data" / "prediction_history.sqlite"
+)
+HISTORY_PATH = Path(os.environ.get("PREDICTION_HISTORY_PATH") or DEFAULT_HISTORY_PATH)
 UNKNOWN_CAUSES = ("Missing/Undefined", "Miscellaneous")
 _model: Any | None = None
 _model_lock = Lock()
@@ -324,6 +331,7 @@ def health() -> dict[str, Any]:
         "status": "ok",
         "model_available": MODEL_PATH.is_file(),
         "dataset_available": DATA_PATH.is_file(),
+        "history_storage": "ephemeral" if IS_VERCEL else "local_sqlite",
     }
 
 
