@@ -452,8 +452,10 @@ def wildfires(
     state: str | None = Query(default=None, min_length=2, max_length=2),
     year: int | None = Query(default=None, ge=1992, le=2015),
 ) -> list[dict[str, Any]]:
-    if not DATA_PATH.is_file(): return []
-        conditions = [
+    if not DATA_PATH.is_file():
+        return []
+
+    conditions = [
         "LATITUDE BETWEEN 15 AND 72",
         "LONGITUDE BETWEEN -180 AND -60",
         "STAT_CAUSE_DESCR IS NOT NULL",
