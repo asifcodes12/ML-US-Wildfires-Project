@@ -209,6 +209,17 @@ def _model_evaluation() -> dict[str, Any]:
     }
 
 
+def _sample_dashboard() -> dict[str, Any]:
+    sample_path = REPORT_DIR / "dashboard_sample.json"
+    if sample_path.is_file():
+        with sample_path.open(encoding="utf-8") as file:
+            sample = json.load(file)
+    else:
+        sample = {"total_records": 1880465, "labeled_records": 33204, "natural_fires": 6674, "human_fires": 26530, "cause_distribution": [{"cause": "Natural (lightning)", "count": 6674}, {"cause": "Human-caused", "count": 26530}], "monthly": [], "yearly": [], "states": [], "ownership": [], "sample": True}
+    sample["model_evaluation"] = _model_evaluation()
+    return sample
+
+
 @lru_cache(maxsize=1)
 def _summary_counts() -> dict[str, int]:
     with _connect_dataset() as connection:
@@ -399,7 +410,10 @@ def predict(report: FireReport) -> PredictionResult:
 
 @app.get("/dashboard")
 def dashboard() -> dict[str, Any]:
-    counts = _summary_counts()
+    try:
+        counts = _summary_counts()
+    except HTTPException:
+        return _sample_dashboard()
     return {
         **counts,
         "cause_distribution": [
@@ -414,7 +428,10 @@ def dashboard() -> dict[str, Any]:
 
 @app.get("/analytics")
 def analytics() -> dict[str, Any]:
-    counts = _summary_counts()
+    try:
+        counts = _summary_counts()
+    except HTTPException:
+        return _sample_dashboard()
     return {
         **counts,
         "cause_distribution": [
@@ -435,7 +452,8 @@ def wildfires(
     state: str | None = Query(default=None, min_length=2, max_length=2),
     year: int | None = Query(default=None, ge=1992, le=2015),
 ) -> list[dict[str, Any]]:
-    conditions = [
+    if not DATA_PATH.is_file(): return []
+        conditions = [
         "LATITUDE BETWEEN 15 AND 72",
         "LONGITUDE BETWEEN -180 AND -60",
         "STAT_CAUSE_DESCR IS NOT NULL",
