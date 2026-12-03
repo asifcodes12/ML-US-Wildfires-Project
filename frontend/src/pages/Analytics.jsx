@@ -27,7 +27,7 @@ export default function Analytics() {
     setError("");
     try {
       setData(await getAnalytics());
-    } catch (requestError) {
+    } catch (reqror) {
       setError(requestError.response?.data?.detail || requestError.message);
     } finally {
       setLoading(false);
