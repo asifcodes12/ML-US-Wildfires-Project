@@ -57,9 +57,9 @@ export default function Dashboard() {
         description="A data-grounded view of recorded fire causes, patterns and model performance."
         actions={<button className="button button-secondary" onClick={load}><RefreshCw size={15} /> Refresh data</button>}
       />
-      <div className="data-notice"><span className="notice-mark">i</span><span>Cause totals include records with a known cause; records marked “Missing/Undefined” or “Miscellaneous” are excluded from cause comparisons.</span></div>
+      {data.sample ? <div className="data-notice"><span className="notice-mark">i</span><spanSample><span><span>Sample</spanSample> data: this is the held-out test set (33,204 rows). The full 796 MB FPA-FOD dataset is not bundled on Vercel, so monthly/yearly/state counts are unavailable live.</span></div> : <div className="data-notice"><span className="notice-mark">i</span><span>Cause totals include records with a known cause; records marked "Missing/Undefined" or "Miscellaneous" are excluded from cause comparisons.</span></div>}
       <section className="stats-grid">
-        <StatCard label="Total historical records" value={formatNumber(data.total_records)} note="All records in the available FPA-FOD database" variant="records" />
+         <StatCard label="Total historical records" value={formatNumber(data.total_records)} note="All records in the available FPA-FOD database" variant="records" />
         <StatCard label="Natural · Lightning" value={formatNumber(data.natural_fires)} note={`${formatNumber(data.labeled_records)} records have a classifiable cause`} variant="natural" />
         <StatCard label="Human-caused" value={formatNumber(data.human_fires)} note="Known non-lightning causes" variant="human" />
         <article className="stat-card stat-model">
